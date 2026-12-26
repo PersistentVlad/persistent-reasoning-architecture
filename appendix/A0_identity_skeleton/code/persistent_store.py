@@ -10,7 +10,7 @@ A minimal append-only store for Persistent Reasoning structures.
 Key properties enforced by design:
 - Append-only versions (no in-place mutation)
 - No query API (structures are not "solved" or "satisfied")
-- Read-only access returns immutable snapshots
+- Reads return detached snapshots
 - Identity lives in lineage (version chain), not in current state
 
 This is NOT a database, NOT a knowledge graph store and NOT an inference substrate.
@@ -19,8 +19,9 @@ It preserves identity, not answers.
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Dict, Iterable, List, Optional
 import hashlib
 import json
 import time
@@ -37,7 +38,7 @@ class StoreInvariantViolation(RuntimeError):
 @dataclass(frozen=True)
 class MotifVersion:
     """
-    Immutable snapshot of a reasoning structure (motif) at a specific version.
+    Detached snapshot of a reasoning structure (motif) at a specific version.
 
     Note: the structure payload is intentionally generic (JSON-serializable dict).
     The store does not interpret semantics and offers no query interface.
@@ -71,12 +72,13 @@ class PersistentStore:
 
     Allowed operations:
     - create motif (initial version)
-    - append version (new revision)
+    - bind one writer for subsequent revisions
     - read specific version (by ID)
     - get lineage (by following parent pointers)
     """
 
     def __init__(self) -> None:
+        self.__writer = None
         # motif_id -> list of version_ids (append-only order)
         self._motif_versions: Dict[str, List[str]] = {}
         # version_id -> MotifVersion
@@ -90,6 +92,8 @@ class PersistentStore:
         """
         Create a new motif with an initial version.
         """
+        if self.__writer is not None:
+            raise StoreInvariantViolation("bootstrap is closed")
         if motif_id in self._motif_versions:
             raise StoreInvariantViolation(f"Motif '{motif_id}' already exists.")
 
@@ -107,30 +111,37 @@ class PersistentStore:
         )
         self._versions[version_id] = mv
         self._motif_versions[motif_id] = [version_id]
-        return mv
+        return deepcopy(mv)
 
-    def append_version(
+    def _bind_writer(self) -> object:
+        """Hand one writer capability to the host's write barrier."""
+        if self.__writer is not None:
+            raise StoreInvariantViolation("writer already bound")
+        self.__writer = object()
+        return self.__writer
+
+    def _append_version(
         self,
         motif_id: str,
         payload: Dict,
         *,
-        parent_version_id: Optional[str] = None,
+        writer: object,
+        parent_version_id: str,
         meta: Optional[Dict] = None,
     ) -> MotifVersion:
         """
         Append a new version to an existing motif.
 
-        Requires correct parent_version_id (default: latest).
+        Requires the explicit parent observed when proposing.
         Enforces append-only lineage (no branching in this minimal store).
         """
+        if self.__writer is None or writer is not self.__writer:
+            raise StoreInvariantViolation("revision requires the bound writer")
         if motif_id not in self._motif_versions:
             raise StoreInvariantViolation(f"Motif '{motif_id}' does not exist.")
 
         lineage = self._motif_versions[motif_id]
         latest = lineage[-1]
-
-        if parent_version_id is None:
-            parent_version_id = latest
 
         if parent_version_id != latest:
             # In the minimal store we forbid branching to keep identity simple.
@@ -155,15 +166,15 @@ class PersistentStore:
         )
         self._versions[version_id] = mv
         self._motif_versions[motif_id].append(version_id)
-        return mv
+        return deepcopy(mv)
 
     def read_version(self, version_id: str) -> MotifVersion:
         """
-        Read an immutable snapshot by version id.
+        Read a detached snapshot by version id.
         """
         if version_id not in self._versions:
             raise KeyError(f"Unknown version_id: {version_id}")
-        return self._versions[version_id]
+        return deepcopy(self._versions[version_id])
 
     def latest_version(self, motif_id: str) -> MotifVersion:
         """
@@ -171,7 +182,7 @@ class PersistentStore:
         """
         if motif_id not in self._motif_versions:
             raise KeyError(f"Unknown motif_id: {motif_id}")
-        return self._versions[self._motif_versions[motif_id][-1]]
+        return self.read_version(self._motif_versions[motif_id][-1])
 
     def lineage(self, motif_id: str) -> List[MotifVersion]:
         """
@@ -179,7 +190,7 @@ class PersistentStore:
         """
         if motif_id not in self._motif_versions:
             raise KeyError(f"Unknown motif_id: {motif_id}")
-        return [self._versions[vid] for vid in self._motif_versions[motif_id]]
+        return [self.read_version(vid) for vid in self._motif_versions[motif_id]]
 
     # -----------------------------
     # Forbidden "DB-like" API

@@ -1,31 +1,40 @@
-# Appendix
+# Persistent Reasoning workshops
 
-This is a series of **Controlled Architectural Experiments** in **Persistent Reasoning**.
-Each Appendix is ​​an isolated puzzle, not a system. It's Boundary Proof, not a Product.
+Each appendix isolates one research question. Follow the table in publication order or run an individual workshop. Each has its own code, tests, data and deterministic examples. The only shared tooling checks the documentation and replays the evidence.
 
-Appendix materials extend, contextualize, or stress-test the core architecture.
-They do not define it.
+| Workshop | Question | Observe |
+|---|---|---|
+| [A0 · Identity Skeleton](A0_identity_skeleton/README.md) | Who can revise a motif? | Rejection preserves the previous state. One approved revision extends its lineage. |
+| [A1 · Identity Formalization & Merge Scenarios](A1_identity_formalization/README.md) | When do two updates conflict? | Revisions share an identity. Review resolves a conflict and preserves both parents. |
+| [A2 · Hieroglyphic Calculator](A2_hieroglyphic_calculator/README.md) | What makes a transition admissible? | A named operation must reproduce the proposed result from the current parent. |
 
-The goal is not to demonstrate capability.
-The goal is to remove ambiguity.
+[PR Light](https://github.com/PersistentVlad/persistent-reasoning-light) is the intermediate integration prototype. It applies selected ideas to reasoning artifacts and working context. Each mapping below distinguishes implemented behavior from the scope of the experiment.
 
-Each piece moves the architecture one step closer to something that could survive production -
-not by becoming more powerful, but by becoming more disciplined.
+## Reproduce the results
 
-## Structure
+Run from the repository root with CPython 3.10 or newer. The examples use only the standard library.
 
-Appendix Series Map:
-**BLOCK I — Structural Foundations**
-* A0: Identity Skeleton → Proof of boundary.
-* A1: Identity Formalization & Merge Scenarios → Proof of structural consistency.
-* A2: Hieroglyphic Calculator (Academic Boundary Case) → Proof of invariant preservation.
-
-## Reading Order and Directory Structure
-
+```sh
+python3 appendix/verify.py
+python3 appendix/verify.py A1
 ```
-appendix/
-├── README.md
-├── A0_identity_skeleton/
-├── A1_identity_formalization/
-└── A2_hieroglyphic_calculator/
-```
+
+The first command runs all three experiments independently. The second selects one. A check fails on a missing claim reference, a failed or skipped test, a broken local documentation link or a changed transcript. The verifier checks both direct script and module launches. It never edits expected output.
+
+## Workshop standard
+
+| Path | Reader’s question |
+|---|---|
+| `README.md` | Which publication motivates this example and how do I run it? |
+| `AIContext.md` | Which terms, assumptions and checks should an assistant carry forward? |
+| `claims.md` | Which implementation symbol, executable test and run support each claim? |
+| `invariants.md` | What must hold before and after a state change? |
+| `code/` | Where does this workshop enforce its rules? |
+| `tests/` | Which positive and negative cases exercise the rules? |
+| `runs/` | What should a fresh launch produce? |
+| `pr_light_mapping.md` | How does PR Light use this idea, and where does its behavior differ? |
+| `limitations.md` | Which conclusions remain outside the experiment? |
+
+Keep claim IDs stable across edits. Add a regression test before fixing a discrepancy. Review the new trace against the claim before updating the checked-in output. Tests cover edge cases beyond what the short public runs illustrate.
+
+The published articles explain design intent. For the executable interface, follow the code, tests and evidence in a single repository revision.

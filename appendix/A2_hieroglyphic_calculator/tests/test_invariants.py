@@ -1,4 +1,4 @@
-# persistent-reasoning-architecture/appendix/A2_hieroglyphic_calculator/code/tests/test_invariants.py
+# persistent-reasoning-architecture/appendix/A2_hieroglyphic_calculator/tests/test_invariants.py
 """
 Unit tests for A2 invariants.
 
@@ -11,12 +11,11 @@ from __future__ import annotations
 
 import unittest
 
-from src.invariants import (
-    InvariantViolation,
+from appendix.A2_hieroglyphic_calculator.code.src.invariants import (
     check_envelope,
     envelope_ok,
 )
-from src.state import (
+from appendix.A2_hieroglyphic_calculator.code.src.state import (
     expr_add,
     expr_const,
     expr_mul,
@@ -35,17 +34,17 @@ class TestInvariantEnvelope(unittest.TestCase):
         self.assertTrue(any(v.code == "NEGATIVE_CONST" for v in violations))
 
     def test_reject_non_int_constant(self) -> None:
-        payload = {"type": "const", "value": "2"}  # wrong type
+        payload = {"kind": "const", "value": "2"}  # wrong type
         violations = check_envelope(payload)
         self.assertTrue(any(v.code == "NON_INT_CONST" for v in violations))
 
     def test_reject_unknown_node_type(self) -> None:
-        payload = {"type": "pow", "base": expr_const(2), "exp": expr_const(3)}
+        payload = {"kind": "pow", "base": expr_const(2), "exp": expr_const(3)}
         violations = check_envelope(payload)
         self.assertTrue(any(v.code == "UNKNOWN_NODE_TYPE" for v in violations))
 
     def test_reject_missing_fields(self) -> None:
-        payload = {"type": "add"}  # missing args
+        payload = {"kind": "add"}  # missing args
         violations = check_envelope(payload)
         self.assertTrue(any(v.code == "MALFORMED_NODE" for v in violations))
 

@@ -25,11 +25,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 
+from .commit_gate import CommitGate
 from .persistent_store import PersistentStore, MotifVersion, StoreInvariantViolation
-
-
-class WriteAuthorityViolation(RuntimeError):
-    """Raised when a caller tries to bypass write authority semantics."""
 
 
 class RevisionRejected(RuntimeError):
@@ -68,8 +65,10 @@ class WriteBarrier:
     It does not check "truth", "satisfaction" or "optimality".
     """
 
-    def __init__(self, store: PersistentStore) -> None:
+    def __init__(self, store: PersistentStore, gate: CommitGate) -> None:
         self._store = store
+        self._gate = gate
+        self.__writer = store._bind_writer()
 
     # -----------------------------
     # Public API (the only write path)
@@ -90,37 +89,24 @@ class WriteBarrier:
 
         return WriteBarrierResult(accepted=True, reason="ok", new_version=None)
 
-    def commit(
-        self,
-        proposal: RevisionProposal,
-        *,
-        actor: str,
-        commit_message: str,
-    ) -> WriteBarrierResult:
-        """
-        Commit a proposal as a new motif version.
-
-        NOTE:
-        - This should be called by a Commit Gate (governance role),
-          not directly by inference code.
-        """
-        # Validate first (must remain explicit).
-        try:
-            self._validate_structural_invariants(proposal)
-        except RevisionRejected as e:
-            return WriteBarrierResult(accepted=False, reason=str(e), new_version=None)
-
-        # Append-only commit.
+    def submit(self, proposal: RevisionProposal, *, iteration: int) -> WriteBarrierResult:
+        """Validate the original base and apply the host's policy before appending."""
+        check = self.validate(proposal)
+        if not check.accepted:
+            return check
+        if not self._gate.allows(iteration):
+            return WriteBarrierResult(False, "rejected_by_policy")
         meta = {
-            "actor": actor,
-            "commit_message": commit_message,
+            "actor": "commit-gate",
+            "commit_message": f"Deliberate revision at iter={iteration}",
             "rationale": proposal.rationale,
             "base_version": proposal.base_version_id,
         }
         try:
-            new_v = self._store.append_version(
+            new_v = self._store._append_version(
                 proposal.motif_id,
                 proposal.proposed_payload,
+                writer=self.__writer,
                 parent_version_id=proposal.base_version_id,
                 meta=meta,
             )
@@ -140,7 +126,12 @@ class WriteBarrier:
         This is intentionally conservative and intentionally incomplete.
         """
         # Ensure proposal references latest base version (prototype keeps single linear lineage).
-        latest = self._store.latest_version(proposal.motif_id)
+        if not isinstance(proposal.motif_id, str) or not proposal.motif_id:
+            raise RevisionRejected("missing motif_id")
+        try:
+            latest = self._store.latest_version(proposal.motif_id)
+        except KeyError as exc:
+            raise RevisionRejected("unknown motif_id") from exc
         if proposal.base_version_id != latest.version_id:
             raise RevisionRejected(
                 "base_version_id must be the latest version in this prototype "
@@ -150,6 +141,11 @@ class WriteBarrier:
         # Ensure payload is JSON-like dict.
         if not isinstance(proposal.proposed_payload, dict):
             raise RevisionRejected("proposed_payload must be a JSON-like dict.")
+
+        if proposal.proposed_payload == latest.payload:
+            raise RevisionRejected("unchanged payload")
+        if not isinstance(proposal.rationale, str):
+            raise RevisionRejected("rationale must be a string")
 
         # Invariant: presence and type of required fields.
         self._require_fields(
@@ -190,16 +186,10 @@ class WriteBarrier:
                     "query/solve/eval/optimize markers are forbidden."
                 )
 
-        # Invariant: notes must remain a passive projection string.
-        notes = proposal.proposed_payload.get("notes", "")
-        if not isinstance(notes, str):
-            raise RevisionRejected("notes must be a string.")
-
-        # Invariant: forbid adding any field that looks like a query interface.
-        forbidden_top_level = {"query", "search", "evaluate", "objective", "reward", "loss", "solver"}
-        for k in proposal.proposed_payload.keys():
-            if k.lower() in forbidden_top_level:
-                raise RevisionRejected(f"top-level field '{k}' is forbidden (query/solver semantics collapse motifs).")
+            if set(rel) != {"from", "to", "type"}:
+                raise RevisionRejected("unexpected relation fields")
+        if set(proposal.proposed_payload) != {"tensions", "relations", "notes"}:
+            raise RevisionRejected("unexpected motif fields")
 
     @staticmethod
     def _require_fields(obj: Dict, *, required: List[Tuple[str, type]]) -> None:

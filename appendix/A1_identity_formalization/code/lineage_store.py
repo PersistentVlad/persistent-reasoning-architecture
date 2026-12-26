@@ -1,134 +1,108 @@
 # Copyright (c) 2026 Vladislav Bliznyukov
 # Licensed under the MIT License.
-# persistent-reasoning-architecture/appendix/A1_identity_formalization/code/lineage_store.py
+"""A small append-only commit graph with complete snapshots at branch tips."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple
-import time
-import uuid
+from copy import deepcopy
+from dataclasses import dataclass
+from typing import Mapping
+
+from .identity import (
+    IdentityAnchor, IdentityError, canonical_fingerprint, detect_identity_collision,
+)
 
 
-class LineageError(RuntimeError):
-    pass
+class LineageError(ValueError):
+    """A parent, identity or version is inconsistent."""
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
+class Version:
+    anchor: IdentityAnchor
+    version_id: str
+    parent_version_ids: tuple[str, ...]
+    content_id: str
+    payload: dict
+
+    @property
+    def artifact_id(self):
+        return self.anchor.id
+
+    @classmethod
+    def create(cls, anchor: IdentityAnchor, payload: Mapping, parents=()):
+        if not isinstance(payload, Mapping):
+            raise LineageError("expected a mapping payload")
+        data = deepcopy(dict(payload))
+        content_id = canonical_fingerprint(data)
+        vid = canonical_fingerprint(dict(artifact_id=anchor.id, parents=parents, content_id=content_id))
+        return cls(anchor, vid, tuple(parents), content_id, data)
+
+
+@dataclass(frozen=True)
 class Commit:
-    """
-    Append-only commit record.
-
-    Important:
-    - This is NOT a mutable database row.
-    - Commits are immutable events.
-    - 'payload' is opaque to the store (store never evaluates it).
-    """
     commit_id: str
-    timestamp_ms: int
-    parents: Tuple[str, ...]
-    op: str  # add | replace | forget | merge | milestone | loss_marker | replay_marker
-    subject_id: str  # IdentityAnchor.id (or equivalent identifier string)
-    subject_kind: str
-    subject_namespace: str
-    subject_scope: str
-    payload: Mapping[str, Any] = field(default_factory=dict)
-    note: str = ""
+    parents: tuple[str, ...]
+    versions: dict[str, Version]
+    reviewer: str = ""
 
 
-@dataclass
 class LineageStore:
-    """
-    Minimal in-memory append-only lineage store.
-    This is a toy, but it enforces the correct *shape*:
-      - append-only commit log
-      - parent pointers
-      - no in-place mutation
-      - no query interface for satisfaction/entailment
-    """
-    _commits: Dict[str, Commit] = field(default_factory=dict)
-    _children: Dict[str, Set[str]] = field(default_factory=dict)
+    """Each update yields a new tip. Existing tips remain available for branching."""
 
-    def append(
-        self,
-        *,
-        parents: Iterable[str],
-        op: str,
-        subject_id: str,
-        subject_kind: str,
-        subject_namespace: str,
-        subject_scope: str,
-        payload: Optional[Mapping[str, Any]] = None,
-        note: str = "",
-    ) -> Commit:
-        parent_ids = tuple(parents)
-        for p in parent_ids:
-            if p not in self._commits:
-                raise LineageError(f"unknown parent commit: {p}")
-
-        commit_id = uuid.uuid4().hex
-        ts = int(time.time() * 1000)
-
-        c = Commit(
-            commit_id=commit_id,
-            timestamp_ms=ts,
-            parents=parent_ids,
-            op=op,
-            subject_id=subject_id,
-            subject_kind=subject_kind,
-            subject_namespace=subject_namespace,
-            subject_scope=subject_scope,
-            payload=dict(payload or {}),
-            note=note,
-        )
-        self._commits[commit_id] = c
-        for p in parent_ids:
-            self._children.setdefault(p, set()).add(commit_id)
-        self._children.setdefault(commit_id, set())
-        return c
+    def __init__(self):
+        self._commits: dict[str, Commit] = {}
+        self._anchors: dict[str, IdentityAnchor] = {}
 
     def get(self, commit_id: str) -> Commit:
         if commit_id not in self._commits:
-            raise LineageError(f"unknown commit id: {commit_id}")
-        return self._commits[commit_id]
+            raise LineageError("unknown parent commit")
+        return deepcopy(self._commits[commit_id])
 
-    def exists(self, commit_id: str) -> bool:
-        return commit_id in self._commits
+    def all_commits(self):
+        return deepcopy(list(self._commits.values()))
 
-    def all_commits(self) -> List[Commit]:
-        # Deterministic order for demos: timestamp then commit_id
-        return sorted(self._commits.values(), key=lambda c: (c.timestamp_ms, c.commit_id))
+    def ancestors(self, head: str) -> set[str]:
+        """Include the head itself. Follow both parents at a merge."""
+        pending, seen = [head], set()
+        while pending:
+            cid = pending.pop()
+            if cid not in seen:
+                seen.add(cid)
+                pending.extend(self.get(cid).parents)
+        return seen
 
-    def children_of(self, commit_id: str) -> Set[str]:
-        if commit_id not in self._children:
-            return set()
-        return set(self._children[commit_id])
+    def add(self, parent: str | None, anchor: IdentityAnchor, payload: Mapping) -> Commit:
+        if parent is None and self._commits:
+            raise LineageError("only one genesis per store")
+        versions = {} if parent is None else self.get(parent).versions
+        known = self._anchors.get(anchor.id)
+        if known and detect_identity_collision(known, anchor):
+            raise IdentityError("identity_collision")
+        anchor.validate()
+        if anchor.id in versions:
+            raise LineageError("already present, use revise")
+        versions[anchor.id] = Version.create(anchor, payload)
+        commit = self._record(() if parent is None else (parent,), versions)
+        self._anchors[anchor.id] = anchor
+        return commit
 
-    def ancestors_of(self, commit_id: str) -> Set[str]:
-        """
-        Return all ancestor commits of a given commit id.
-        This is lineage navigation, not a semantic query.
-        """
-        if commit_id not in self._commits:
-            raise LineageError(f"unknown commit id: {commit_id}")
+    def revise(self, parent: str, artifact_id: str, payload: Mapping) -> Commit:
+        versions = self.get(parent).versions
+        if artifact_id not in versions:
+            raise LineageError("unknown artifact")
+        old = versions[artifact_id]
+        changed = Version.create(old.anchor, payload, (old.version_id,))
+        if changed.content_id == old.content_id:
+            raise LineageError("unchanged payload")
+        versions[artifact_id] = changed
+        return self._record((parent,), versions)
 
-        visited: Set[str] = set()
-        stack: List[str] = [commit_id]
-        while stack:
-            cur = stack.pop()
-            for p in self._commits[cur].parents:
-                if p not in visited:
-                    visited.add(p)
-                    stack.append(p)
-        return visited
-
-    def lca_candidates(self, a: str, b: str) -> Set[str]:
-        """
-        Lowest common ancestor candidates: intersection of ancestor sets plus
-        the nodes themselves if applicable. Not necessarily unique.
-        """
-        if a not in self._commits or b not in self._commits:
-            raise LineageError("unknown commit id(s)")
-        anc_a = self.ancestors_of(a) | {a}
-        anc_b = self.ancestors_of(b) | {b}
-        return anc_a & anc_b
+    def _record(self, parents, versions, reviewer=""):
+        refs = {key: version.version_id for key, version in versions.items()}
+        cid = canonical_fingerprint(dict(parents=parents, versions=refs, reviewer=reviewer))
+        if cid in self._commits:
+            raise LineageError("duplicate commit")
+        commit = Commit(cid, parents, deepcopy(versions), reviewer)
+        self._commits[cid] = commit
+        return deepcopy(commit)

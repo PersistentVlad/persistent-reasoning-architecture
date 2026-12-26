@@ -1,0 +1,8 @@
+1. Independent additions
+conflicts=0 artifacts=3 parents=2
+2. Two revisions of the same decision
+median -> p95 | p99   conflicts=1 divergent_updates
+BLOCKED resolve exactly the conflicting artifacts   commits=3
+APPROVED p95   artifact=reported-metric parents=2 commits=4
+3. A different entity claims the registered ID
+BLOCKED identity_collision   commits=4

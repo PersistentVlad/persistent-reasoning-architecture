@@ -31,10 +31,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import List
 
+if __name__ == "__main__" and not __package__:
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    __package__ = "A0_identity_skeleton.code"
+
 from .persistent_store import PersistentStore, minimal_motif_payload
-from .write_barrier import WriteBarrier
+from .write_barrier import RevisionProposal, WriteBarrier
 from .proposal_engine import ProposalEngine, ProposalContext
-from .commit_gate import CommitGate, CommitPolicy
+from .commit_gate import CommitGate
 from .inference_stub import InferenceStub, TaskInput
 
 
@@ -59,9 +65,8 @@ def run_demo(iterations: int = 8) -> None:
     v0 = store.create_motif(motif_id, initial, meta={"actor": "bootstrap", "commit_message": "init"})
 
     # 2) Build the architecture roles
-    barrier = WriteBarrier(store)
+    barrier = WriteBarrier(store, CommitGate(approved_iterations=frozenset({6})))
     proposer = ProposalEngine(seed=7)
-    gate = CommitGate(store, barrier, policy=CommitPolicy(commit_probability=0.35, min_iterations_between_commits=2), seed=11)
     inference = InferenceStub()
 
     # 3) Demo tasks (intentionally simple prompts to generate observations)
@@ -93,13 +98,13 @@ def run_demo(iterations: int = 8) -> None:
         )
 
         # Governance decides whether to commit (after barrier validation)
-        res = gate.consider(
+        proposal = RevisionProposal(
             motif_id=motif_id,
-            proposal_payload=cand.proposed_payload,
+            base_version_id=latest.version_id,
+            proposed_payload=cand.proposed_payload,
             rationale=cand.rationale,
-            iteration=i,
-            actor="commit-gate",
         )
+        res = barrier.submit(proposal, iteration=i)
 
         # Print a small trace
         print(f"--- iter={i} task={task.task_id} ---")
