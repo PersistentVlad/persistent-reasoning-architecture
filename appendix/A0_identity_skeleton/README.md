@@ -1,116 +1,28 @@
-# A0 — Identity Skeleton
-**Proof Type:** Boundary
+# A0 · Identity Skeleton
 
-## Related Publication
+**Can an assistant suggest a revision without silently changing the original?**
 
-https://vladislavbliznyukov.medium.com/persistent-reasoning-appendix-0-identity-skeleton-d258fcacd341
+A motif describes a recurring trade-off. The inference stub sees a copy of the current motif. The proposal engine offers a revision and a separate gate decides whether this iteration has approval.
 
+[Medium article](https://vladislavbliznyukov.medium.com/persistent-reasoning-appendix-0-identity-skeleton-d258fcacd341) · 16 February 2026 · [Workshop guide](../README.md)
 
-## Purpose
+## Run the experiment
 
-Demonstrate the minimal architectural invariant required for persistent reasoning:
+From the repository root with Python 3.10 or newer, run the [demo](code/run_minimal_loop.py) or verify all its claims.
 
-Inference may propose.
-Only governance may commit.
-
-This appendix exists to validate structural identity preservation under repeated inference cycles.
-
-
-## Scope
-
-Local executable boundary proof.
-
-This prototype:
-- enforces authority separation,
-- demonstrates append-only lineage,
-- forbids implicit mutation.
-
-It does not implement semantic identity resolution or distributed coordination.
-
-
-## Directory Structure
-
-```
-appendix/A0_identity_skeleton/
-├── README.md
-├── AIContext.md
-└── code/
-    ├── persistent_store.py
-    ├── write_barrier.py
-    ├── proposal_engine.py
-    ├── commit_gate.py
-    ├── inference_stub.py
-    └── run_minimal_loop.py
+```sh
+python3 -m appendix.A0_identity_skeleton.code.run_minimal_loop
+python3 appendix/verify.py A0
 ```
 
+From this workshop directory, the equivalent demo command is `python3 code/run_minimal_loop.py`. Both entry points print to standard output. They leave the checked-in evidence intact.
 
-## What Is Being Tested
+## What to look for
 
-- Structural continuity across iterations
-- Separation of inference and persistence authority
-- Integrity of append-only lineage
+Follow the eight numbered iterations. Some suggestions change nothing. Others fail the policy check. Only iteration 6 adds a version, taking the history from one entry to two.
 
+## Check your understanding
 
-## Assumptions
+Compare a rejected change with iteration 6. Check the parent, the actor and the length of the history. Explain why a structurally valid proposal can still fail the policy check.
 
-- No implicit learning
-- No query semantics on persistent structures
-- No performance optimizations
-- Deterministic execution order
-
-
-## Relation to Core Architecture
-
-Supports:
-- Singular Write Authority
-- Proposal–Commit Separation
-- Append-Only Persistence
-
-Constrains:
-- Inference autonomy
-- Mutation pathways
-
-Does Not Redefine:
-- Higher-level structural motifs
-- Recovery orchestration
-- Governance layers beyond minimal commit gate
-
-
-## Execution
-
-```
-python code/run_minimal_loop.py
-```
-
-
-## Inputs
-
-- Synthetic user request
-- Deterministic proposal generation
-
-
-## Outputs
-
-- Proposal objects
-- Explicit commit decisions
-- Append-only lineage growth
-
-
-## Evaluation Criteria
-
-Valid:
-- No direct write access from inference
-- No in-place mutation
-- Lineage grows monotonically
-- Commit decisions are explicit
-
-Invalid:
-- Implicit overwrite
-- Hidden mutation path
-- Inference gaining write authority
-- Query evaluation on persistent structures
-
-
-## Status
-
-Prototype v1 — minimal executable boundary demonstrator.
+[AI context](AIContext.md) · [Claims](claims.md) · [Invariants](invariants.md) · [Evidence](runs/README.md) · [PR Light mapping](pr_light_mapping.md) · [Limitations](limitations.md)

@@ -1,4 +1,4 @@
-# persistent-reasoning-architecture/appendix/A2_hieroglyphic_calculator/code/tests/test_failure_modes.py
+# persistent-reasoning-architecture/appendix/A2_hieroglyphic_calculator/tests/test_failure_modes.py
 """
 Failure mode tests for A2 boundary enforcement.
 
@@ -12,9 +12,10 @@ from __future__ import annotations
 
 import unittest
 
-from src.checker import check_candidate
-from src.state import expr_add, expr_const, expr_mul, InMemoryLineageStore
-from src.transforms import NormalizeOrdering, apply_transform_to_candidate
+from appendix.A2_hieroglyphic_calculator.code.src.checker import check_candidate
+from appendix.A2_hieroglyphic_calculator.code.src.invariants import InvariantViolation
+from appendix.A2_hieroglyphic_calculator.code.src.state import expr_add, expr_const, expr_mul, InMemoryLineageStore
+from appendix.A2_hieroglyphic_calculator.code.src.transforms import NormalizeOrdering, apply_transform_to_candidate
 
 
 class TestFailureModes(unittest.TestCase):
@@ -32,7 +33,7 @@ class TestFailureModes(unittest.TestCase):
         )
         # mutate id into a forbidden "eval/solve" marker
         cand["meta"]["transform_id"] = "solve_eval_all"
-        chk = check_candidate(cand)
+        chk = check_candidate(cand, head)
         self.assertFalse(chk.ok)
         self.assertTrue(any("FORBIDDEN_TRANSFORM_ID" in r for r in chk.reasons))
 
@@ -47,13 +48,13 @@ class TestFailureModes(unittest.TestCase):
             "payload": expr_add([expr_const(2), expr_const(-1)]),
             "meta": {"parent_id": head.state_id, "transform_id": "manual_inject"},
         }
-        chk = check_candidate(cand)
+        chk = check_candidate(cand, head)
         self.assertFalse(chk.ok)
         self.assertTrue(any("NEGATIVE_CONST" in r for r in chk.reasons))
 
     def test_reject_solver_like_payload_collapse(self) -> None:
-        # Collapsing structured expr into const is allowed by envelope,
-        # but must be rejected if presented as "solve/eval" (wrong path).
+        # A constant can be well formed on its own,
+        # but this transition must be rejected before commit.
         store = InMemoryLineageStore()
         ns = "A2:test:collapse"
         store.bootstrap(
@@ -68,7 +69,7 @@ class TestFailureModes(unittest.TestCase):
             "payload": expr_const(12),
             "meta": {"parent_id": head.state_id, "transform_id": "eval_everything"},
         }
-        chk = check_candidate(cand)
+        chk = check_candidate(cand, head)
         self.assertFalse(chk.ok)
         self.assertTrue(any("FORBIDDEN_TRANSFORM_ID" in r for r in chk.reasons))
 
@@ -83,12 +84,10 @@ class TestFailureModes(unittest.TestCase):
             "payload": expr_add([expr_const(1), expr_const(-1)]),
             "meta": {"parent_id": head.state_id, "transform_id": "manual_inject"},
         }
-        chk = check_candidate(bad)
+        chk = check_candidate(bad, head)
         self.assertFalse(chk.ok)
 
-        # We deliberately do NOT commit if checker fails.
-        # Simulate correct orchestrator behavior.
-        if chk.ok:  # pragma: no cover
+        with self.assertRaisesRegex(InvariantViolation, "NEGATIVE_CONST"):
             store.commit(ns, bad)
 
         # ensure head didn't change

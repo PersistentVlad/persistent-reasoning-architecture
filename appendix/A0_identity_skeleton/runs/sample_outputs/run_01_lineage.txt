@@ -1,0 +1,78 @@
+=== Minimal Executable Persistent Reasoning Loop (Demo) ===
+Start version: motif:core:5fff1628955f6e8e
+
+--- iter=0 task=t1 ---
+[inference] Response to: Plan a fast response under latency pressure.
+(posture shaped by: flexibility ↔ discipline, local success ↔ long-term coherence)
+Note: this is a stub, not a solver.
+[obs] latency pressure observed; current posture invoked: flexibility ↔ discipline, local success ↔ long-term coherence
+[proposal] No change proposed for task=t1: preserve current tensions.
+[commit] REJECTED -> reason=unchanged payload
+[lineage_len] 1
+
+--- iter=1 task=t2 ---
+[inference] Response to: Do it cheaper; budget is tight.
+(posture shaped by: flexibility ↔ discipline, local success ↔ long-term coherence)
+Note: this is a stub, not a solver.
+[obs] cost pressure observed; current posture invoked: flexibility ↔ discipline, local success ↔ long-term coherence
+[proposal] No change proposed for task=t2: preserve current tensions.
+[commit] REJECTED -> reason=unchanged payload
+[lineage_len] 1
+
+--- iter=2 task=t3 ---
+[inference] Response to: Now prioritize safety; risk is high.
+(posture shaped by: flexibility ↔ discipline, local success ↔ long-term coherence)
+Note: this is a stub, not a solver.
+[obs] risk pressure observed; current posture invoked: flexibility ↔ discipline, local success ↔ long-term coherence
+[proposal] Observed new pressure; propose adding tension 'exploration ↔ safety'.
+[commit] REJECTED -> reason=rejected_by_policy
+[lineage_len] 1
+
+--- iter=3 task=t4 ---
+[inference] Response to: Be accurate; correctness matters.
+(posture shaped by: flexibility ↔ discipline, local success ↔ long-term coherence)
+Note: this is a stub, not a solver.
+[obs] accuracy pressure observed; current posture invoked: flexibility ↔ discipline, local success ↔ long-term coherence
+[proposal] Propose linking tensions to preserve topology under task=t4.
+[commit] REJECTED -> reason=rejected_by_policy
+[lineage_len] 1
+
+--- iter=4 task=t5 ---
+[inference] Response to: User trust is fragile; do not drift.
+(posture shaped by: flexibility ↔ discipline, local success ↔ long-term coherence)
+Note: this is a stub, not a solver.
+[obs] user trust pressure observed; current posture invoked: flexibility ↔ discipline, local success ↔ long-term coherence
+[proposal] Observed new pressure; propose adding tension 'helpfulness ↔ identity'.
+[commit] REJECTED -> reason=rejected_by_policy
+[lineage_len] 1
+
+--- iter=5 task=t6 ---
+[inference] Response to: Mixed pressure: fast + safe + accurate.
+(posture shaped by: flexibility ↔ discipline, local success ↔ long-term coherence)
+Note: this is a stub, not a solver.
+[obs] latency pressure observed; risk pressure observed; accuracy pressure observed; current posture invoked: flexibility ↔ discipline, local success ↔ long-term coherence
+[proposal] No change proposed for task=t6: preserve current tensions.
+[commit] REJECTED -> reason=unchanged payload
+[lineage_len] 1
+
+--- iter=6 task=t1 ---
+[inference] Response to: Plan a fast response under latency pressure.
+(posture shaped by: flexibility ↔ discipline, local success ↔ long-term coherence)
+Note: this is a stub, not a solver.
+[obs] latency pressure observed; current posture invoked: flexibility ↔ discipline, local success ↔ long-term coherence
+[proposal] Observed new pressure; propose adding tension 'speed ↔ stability'.
+[commit] ACCEPTED -> new_version=motif:core:8ea2ed21f16d943e
+[lineage_len] 2
+
+--- iter=7 task=t2 ---
+[inference] Response to: Do it cheaper; budget is tight.
+(posture shaped by: flexibility ↔ discipline, local success ↔ long-term coherence)
+Note: this is a stub, not a solver.
+[obs] cost pressure observed; current posture invoked: flexibility ↔ discipline, local success ↔ long-term coherence
+[proposal] No change proposed for task=t2: preserve current tensions.
+[commit] REJECTED -> reason=unchanged payload
+[lineage_len] 2
+
+=== Final Lineage ===
+- motif:core:5fff1628955f6e8e (actor=bootstrap, msg=init)
+- motif:core:8ea2ed21f16d943e (actor=commit-gate, msg=Deliberate revision at iter=6)

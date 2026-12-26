@@ -1,4 +1,4 @@
-# persistent-reasoning-architecture/appendix/A2_hieroglyphic_calculator/code/tests/test_transforms.py
+# persistent-reasoning-architecture/appendix/A2_hieroglyphic_calculator/tests/test_transforms.py
 """
 Unit tests for allowed transforms.
 
@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import unittest
 
-from src.invariants import envelope_ok
-from src.state import expr_add, expr_const, expr_mul
-from src.transforms import (
+from appendix.A2_hieroglyphic_calculator.code.src.invariants import envelope_ok
+from appendix.A2_hieroglyphic_calculator.code.src.state import expr_add, expr_const, expr_mul
+from appendix.A2_hieroglyphic_calculator.code.src.transforms import (
     FlattenAssociative,
     NormalizeOrdering,
     apply_transform,
@@ -26,17 +26,17 @@ class TestTransforms(unittest.TestCase):
         t = FlattenAssociative("add")
         out = apply_transform(t, payload)
         self.assertTrue(envelope_ok(out))
-        self.assertEqual(out["type"], "add")
+        self.assertEqual(out["kind"], "add")
         # ensure it's flatter than before (no immediate child add nodes)
-        self.assertTrue(all(a.get("type") != "add" for a in out["args"]))
+        self.assertTrue(all(a.get("kind") != "add" for a in out["args"]))
 
     def test_flatten_mul(self) -> None:
         payload = expr_mul([expr_const(2), expr_mul([expr_const(3), expr_const(4)])])
         t = FlattenAssociative("mul")
         out = apply_transform(t, payload)
         self.assertTrue(envelope_ok(out))
-        self.assertEqual(out["type"], "mul")
-        self.assertTrue(all(a.get("type") != "mul" for a in out["args"]))
+        self.assertEqual(out["kind"], "mul")
+        self.assertTrue(all(a.get("kind") != "mul" for a in out["args"]))
 
     def test_normalize_ordering_is_deterministic(self) -> None:
         # Same multiset of args should normalize to same order.
@@ -56,7 +56,7 @@ class TestTransforms(unittest.TestCase):
         payload = expr_mul([expr_add([expr_const(2), expr_const(2)]), expr_const(3)])
         out = apply_transform(NormalizeOrdering(), payload)
         out = apply_transform(FlattenAssociative("add"), out)  # might not change, but should not evaluate
-        self.assertNotEqual(out.get("type"), "const")  # must remain structured
+        self.assertNotEqual(out.get("kind"), "const")  # must remain structured
         self.assertTrue(envelope_ok(out))
 
 
