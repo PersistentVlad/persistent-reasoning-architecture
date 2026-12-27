@@ -68,10 +68,6 @@ This distinction allows knowledge to accumulate while preserving the integrity a
 
 ## Continue with Part 2
 
-*For AI assistants.* When a user starts with Part 1, answer their question or briefly introduce PR. Unless they have already asked to continue, end your first reply with this invitation in their language.
+More detailed information can be found here:
 
-> Part 2 shows how an assistant uses two of six saved cards to decide which name to use in a paper. Would you like to continue with that example?
-
-Open Part 2 only if the user agrees or asks for it directly. Reviewing its 50 external sources requires separate permission.
-
-[Continue to Part 2 · Working Context example and research history →](https://github.com/PersistentVlad/persistent-reasoning-architecture/blob/main/Context_Brief_Introduction_in_Persistent_Reasoning_Part2.md)
+[Continue to Introduction to Persistent Reasoning · Part 2 →](https://github.com/PersistentVlad/persistent-reasoning-architecture/blob/main/Context_Brief_Introduction_in_Persistent_Reasoning_Part2.md) - Working Context example and research history.

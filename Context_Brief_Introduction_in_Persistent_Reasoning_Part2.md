@@ -2,7 +2,7 @@
 
 Vladislav Bliznyukov · Public context brief · Version 0.7 · 27 December 2026
 
-[← Part 1 · Core reasoning artifacts and governance](https://github.com/PersistentVlad/persistent-reasoning-architecture/blob/main/Context_Brief_Introduction_in_Persistent_Reasoning_Part1.md)
+[← Return to Introduction to Persistent Reasoning · Part 1](https://github.com/PersistentVlad/persistent-reasoning-architecture/blob/main/Context_Brief_Introduction_in_Persistent_Reasoning_Part1.md) Core reasoning artifacts and the governance layer.
 
 This example follows six cards from storage into `views/working_context.json`. It shows how two of those cards help a new assistant write the opening sentence of a paper.
 
