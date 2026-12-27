@@ -28,7 +28,7 @@ PR describes how an agent can carry decisions across tasks. PR Light connects to
 
 ## Core Reasoning Artifacts
 
-PR Light represents each **reasoning artifact** as a card and stores them outside the model. The cards relevant to the next step form the **Working Context**.
+PR Light represents **reasoning artifacts** as cards and stores them outside the model. The cards relevant to the next step form the **Working Context**.
 
 Consider a team building a Git-based artifact loader.
 
@@ -44,21 +44,23 @@ The next assistant can build the loader using Git while the team considers how t
 
 ## Governance in Persistent Reasoning
 
-**Who decides what becomes part of the persistent knowledge?**
+**Who decides what becomes part of persistent knowledge?**
 
 The **Governance Layer** defines the rules for accepting, updating and preserving reasoning artifacts. It determines who can propose changes, who can approve them and under what conditions existing decisions can be revised.
 
 Its purpose is to prevent temporary suggestions, incorrect assumptions or unapproved changes from silently becoming accepted knowledge.
 
+The full Persistent Reasoning architecture defines these governance principles. PR Light currently implements a subset of them, focusing on deterministic acceptance checks, duplicate detection and controlled persistence. More advanced governance mechanisms remain an area of ongoing research.
+
 ## How Changes Become Accepted State
 
 Persistent Reasoning follows the **Proposal → Validation → Commit** discipline.
 
-1. **Proposal** — AI agent (or engine adapter) suggests a new candidate card or a change to an existing one. At this stage a suggestion is not yet canonical knowledge.
+1. **Proposal** — An AI agent or adapter proposes a candidate card or a change to an existing one. At this stage a suggestion is not yet canonical knowledge.
 2. **Validation** — The proposal is checked for relevance, consistency, duplication and compliance with existing decisions and constraints. The required approval is verified.
 3. **Commit** — The approved change becomes part of the persistent state. Previous versions remain available to preserve the history of changes.
 
-A selected working-context view makes relevant accepted artifacts available to the next execution reasoning cycle.
+A selected working-context view makes relevant accepted artifacts available to the next reasoning cycle.
 
 Accepting a card and approving its content can have different meanings. Accepting an IssueCard preserves an open question. Accepting a DecisionCard requires confirmation that the decision was actually made.
 
