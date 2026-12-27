@@ -1,0 +1,5 @@
+{
+  "id": "pr_proc_reference_expansion",
+  "summary": "Offer the extended source review. Open only the numbered sources the user explicitly authorizes. Report any gaps.",
+  "type": "procedure"
+}

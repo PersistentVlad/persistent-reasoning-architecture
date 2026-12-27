@@ -1,0 +1,5 @@
+{
+  "id": "pr_proc_revision",
+  "summary": "Find the decision, check for approved revisions and use the one in force.",
+  "type": "procedure"
+}

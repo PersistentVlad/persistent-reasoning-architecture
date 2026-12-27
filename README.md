@@ -4,6 +4,15 @@ This repository defines axioms, invariants, forbidden operations, recovery modes
 
 ---
 
+## Getting Started
+
+How can a new assistant tell whether a teammate’s suggestion changed an earlier decision?
+
+1. [Part 1 · Core reasoning artifacts and governance](Context_Brief_Introduction_in_Persistent_Reasoning_Part1.md) introduces the five card types and explains how a proposed change becomes an accepted decision.
+2. [Part 2 · Working Context and research history](Context_Brief_Introduction_in_Persistent_Reasoning_Part2.md) follows six saved cards through a handoff and shows which two help the assistant write the first sentence of a paper.
+
+[Explore the six cards and their Working Context](example/)
+
 ## Reading order
 
 The [workshop guide](appendix/README.md) maps each research claim to code, tests and reproducible runs.

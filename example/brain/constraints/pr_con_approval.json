@@ -1,0 +1,5 @@
+{
+  "id": "pr_con_approval",
+  "summary": "A suggestion alone cannot change an accepted decision.",
+  "type": "constraint"
+}

@@ -2,7 +2,7 @@
 
 Vladislav Bliznyukov · Public context brief · Version 0.7 · 27 December 2026
 
-[← Return to Introduction to Persistent Reasoning Part · 1](https://github.com/PersistentVlad/persistent-reasoning-architecture/blob/main/Context_Brief_Introduction_in_Persistent_Reasoning_Part1.md) Core reasoning artifacts and the governance layer.
+[← Part 1 · Core reasoning artifacts and governance](https://github.com/PersistentVlad/persistent-reasoning-architecture/blob/main/Context_Brief_Introduction_in_Persistent_Reasoning_Part1.md)
 
 This example follows six cards from storage into `views/working_context.json`. It shows how two of those cards help a new assistant write the opening sentence of a paper.
 
@@ -111,7 +111,7 @@ Starting with an empty store, we submitted each card to `evaluate_artifact()`, s
 
 The rebuild sorts IDs within each group. It lists every saved task in `tasks` and leaves `active_task` set to `null`. Choosing the current task is a separate step.
 
-The companion archive contains the complete example under `example/`. Compare `example/views/working_context.json` with `example/brain/decisions/pr_dec_terms.json` to see how an ID leads to the stored decision.
+[Explore the complete example](example/). Find `pr_dec_terms` in [working_context.json](example/views/working_context.json), then open [the decision card](example/brain/decisions/pr_dec_terms.json) to read the agreed names.
 
 ### 3. Which cards does the assistant need?
 

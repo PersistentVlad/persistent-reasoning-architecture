@@ -1,0 +1,19 @@
+{
+  "active_task": null,
+  "constraints": [
+    "pr_con_approval"
+  ],
+  "decisions": [
+    "pr_dec_terms"
+  ],
+  "open_issues": [
+    "pr_issue_handoff"
+  ],
+  "procedures": [
+    "pr_proc_reference_expansion",
+    "pr_proc_revision"
+  ],
+  "tasks": [
+    "pr_task_intro"
+  ]
+}
